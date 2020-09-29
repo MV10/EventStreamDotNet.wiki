@@ -1,5 +1,3 @@
-### Architectural Patterns
-
 Event Streaming (ES), also sometimes called Event Sourcing, is an architectural pattern for storing business data. There are different interpretations of the concept and different ways to implement it. This library takes an approach known as delta logging. It is closely related to another set of architectural patterns grouped under the heading Domain Driven Design (DDD), and both ES and DDD are commonly related to a third architectural pattern, Command Query Responsibility Separation, or CQRS, although this last is not strictly necessary to use the library. (The Internet is full of arguments about correct interpretations of these patterns, so I will simply describe what the patterns mean in the context of the EventSourceDotNet library.)
 
 ### Domain Driven Design (DDD)
