@@ -28,4 +28,23 @@ The library offers two approaches for working with the domain data model. The `E
 
 The collection class constructor requires an `EventStreamDotNetConfig` object and a reference to the domain model event handler object. The manager class constructor requires both of these, and also the unique ID representing that model instance. (The event handler isn't useful to your client application, so typically you will just create it inline with the collection or manager constructor.)
 
-**IMPORTANT:** If you're using the single-object `EventStreamManager` class, you must also await the `Initialize` method before using the manager. This performs certain asynchronous database operations that are not appropriate in a constructor. Calling other manager methods without calling `Initialize` will throw exceptions.
+**IMPORTANT:** If you're using the single-object `EventStreamManager` class, you must also await the `Initialize` method before using the manager. This performs certain asynchronous database operations that are not appropriate in a constructor. Calling other manager methods without calling `Initialize` will throw exceptions. It is not necessary to initialize the collection class.
+
+### Common Functionality
+
+Both the `EventStreamManager` and `EventStreamCollection` classes primary functionality is the same, except that the collection methods also accept an ID argument. If the requested ID hasn't been seen before, the collection object will automatically create and initialize an `EventStreamManager` for that ID, but in general the collection object just passes these common method calls through to the underlying manager object.
+
+Refer to the API page for details, but a brief description of the common methods follows:
+
+* `GetCopyOfState` - returns a copy of the manager's domain data model
+* `PostDomainEvent` - logs a single new domain event to the stream, returns an updated domain data model
+* `PostDomainEvents` - logs multiple new domain events to the stream, returns an updated domain data model
+
+### Other Functionality
+
+The `EventStreamManager` object also exposes a read-only `string Id` property with the unique identifier for the domain object it manages, as well as the `Initialize` method described earlier.
+
+The `EventStreamCollection` object is a bit more complicated. A brief description of the additional features follows:
+
+* `QueueSize` - an integer property that controls how many managers the collection will hold; set to zero for unlimited
+* `GetEventStreamManager`
