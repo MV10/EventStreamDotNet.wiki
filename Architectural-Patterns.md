@@ -74,7 +74,6 @@ The contents of the event stream data table are called _domain events_, which ar
 
 Like the domain data model itself, domain events must be expressed in business terms and should never represent non-business technology concerns -- use traditional database tables and techniques outside the DDD / ES system for that type of thing. The ES library uses a special-case domain event called `Stream Initialized` which is always the first event written for a given ID. This effectively represents the creation of the domain data model's root object. The demo defines the following domain events, and as you can see, their purpose is clear and easy to understand.
 
-
 | Domain Event              | Payload Describing the Change |
 | ------------------------- | ----------- |
 | Customer Created          | `Person` PrimaryAccountHolder, `Address` MailingAddress |
@@ -87,3 +86,27 @@ Like the domain data model itself, domain events must be expressed in business t
 | Spouse Removed            | (nothing) |
 | Transaction Posted        | `string` AccountNumber, `double` Amount, `double` OldBalance, `double` NewBalance |
 
+The library will store these events in the database, which represents how the data model changes over time. In an ES system, it is possible to "re-play" the sequence of events to arrive at the current state of the data model. One such sequence might look like this:
+
+```
+0 - Stream Initialized
+1 - Customer Created
+2 - Spouse Changed
+3 - Account Added
+4 - Transaction Posted
+5 - Transaction Posted
+6 - Transaction Posted
+7 - Mailing Address Changed
+8 - Residence Primary Changed
+9 - Residence Spouse Changed
+```
+
+Events can be written individually or in groups. For example, if the primary account holder and their spouse live at the same address, when they move, a batch of three domain events may be needed (7, 8, 9). These are still always recorded as a sequence. Should circumstances require removing the spouse from the system, a new `Spouse Removed` event #10 will be added to the end of the stream. Event #2, `Spouse Changed` will still always exist as part of the history of this instance of the domain data model.
+
+### Snapshots
+
+Most ES systems support the concept of "snapshots" -- a point-in-time copy of the domain model state. In practice, you don't want to load and replay every event in the history of a given domain object, so ES systems have various ways to update a stored snapshot as new events are posted to the event log. It is important that the client application is written with the understanding that the snapshot is only a copy and may not reflect the latest events in the log. (This is what is meant by the event stream itself being "the source of truth" -- the snapshot is _not_ the "real" data, only the event stream is.)
+
+It is also important that the client application does not modify any copy of the domain data it receives. Instead, it must issue commands which produce some sort of domain event, describing the changes that resulted from the command. Typically issuing a command also returns an updated copy of the domain model -- again, just a copy, which may or may not also be stored into the database as a snapshot.
+
+The technical term for this architectural pattern is Eventual Consistency. This is the idea that not all systems are always in perfect synchronization. Programmers don't like this, it seems messy, but interestingly, business users are normally comfortable with it -- this is how the real world works. An account balance won't immediately reflect a deposit. Concepts like accounts receivable are directly related. In the real world, it is often desirable to keep that snapshot as up-to-date as possible, and the library does support snapshot updates after every event or every batch of events. With modern database technology and server performance, the overhead is rarely significant.
